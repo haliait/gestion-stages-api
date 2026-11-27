@@ -7,6 +7,7 @@ API REST permettant à une école d'ingénieurs de gérer les stages de ses étu
 |---|---|
 | **URL publique (Render)** | https://gestion-stages-api-iy5u.onrender.com |
 | **Documentation Swagger** | https://gestion-stages-api-iy5u.onrender.com/docs |
+| **Interface web (bonus)** | https://gestion-stages-api-iy5u.onrender.com/interface |
 | **Dépôt GitHub** | https://github.com/haliait/gestion-stages-api |
 | **Trinôme** | *AIT HAMOU Halima* - *GUIHIA Imane* - *BOURJILA Wiame*  |
 
@@ -62,7 +63,8 @@ gestion-stages-api/
 |---|---|---|---|---|
 | `GET` | `/` | Message d'accueil + liens | 200 | — |
 | `GET` | `/health` | État du service | 200 | — |
-| `GET` | `/stages` | Liste des stages (filtre optionnel `?entreprise=`, pagination `skip`, `limit`) | 200 | — |
+| `GET` | `/interface` | Interface web (page HTML, hors Swagger) | 200 | — |
+| `GET` | `/stages` | Liste des stages (filtres optionnels `?entreprise=` et `?etudiant=`, pagination `skip`, `limit`) | 200 | — |
 | `GET` | `/stages/{id}` | Consulter un stage | 200 | 404 |
 | `POST` | `/stages` | Créer un stage | **201** | 422 |
 | `PUT` | `/stages/{id}` | Modifier un stage (remplacement complet) | 200 | 404, 422 |
@@ -102,6 +104,16 @@ Réponse `201 Created` :
 **Modifier** : `PUT /stages/1` avec le même format de corps (tous les champs).
 
 **Supprimer** : `DELETE /stages/1` → `{"message": "Stage 1 supprimé avec succès"}`
+
+### Interface web (bonus)
+
+Une petite interface (HTML, CSS et JavaScript, sans framework) est servie par l'API elle-même sur `/interface`. Elle appelle les endpoints avec `fetch()` :
+- formulaire d'ajout (`POST /stages`) et de modification (`PUT /stages/{id}`) ;
+- tableau des stages avec recherche par entreprise ou par étudiant (`GET /stages?entreprise=` / `?etudiant=`) ;
+- bouton de suppression (`DELETE /stages/{id}`) ;
+- affichage des messages d'erreur de l'API (404, 422).
+
+Comme elle est servie par la même application, elle fonctionne aussi dans Docker et sur Render sans configuration supplémentaire.
 
 ## 5. Lancer le projet
 

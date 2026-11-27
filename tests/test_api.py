@@ -35,6 +35,12 @@ def test_accueil_et_sante(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_interface_web(client):
+    r = client.get("/interface")
+    assert r.status_code == 200
+    assert "Gestion des stages" in r.text
+
+
 def test_creation_stage(client):
     r = client.post("/stages", json=STAGE)
     assert r.status_code == 201
@@ -97,6 +103,12 @@ def test_filtre_entreprise(client):
     assert len(r.json()) >= 1
 
 
+def test_filtre_etudiant(client):
+    client.post("/stages", json={**STAGE, "nom_etudiant": "Alice Fictive"})
+    r = client.get("/stages", params={"etudiant": "alice"})
+    assert r.status_code == 200
+    assert len(r.json()) >= 1
+    assert all(s["nom_etudiant"] == "Alice Fictive" for s in r.json())
 
 
 def test_champ_vide_ou_espaces(client):

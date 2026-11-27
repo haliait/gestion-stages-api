@@ -7,8 +7,10 @@ Documentation   :  http://127.0.0.1:8000/docs  (Swagger UI)
 import logging
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from . import crud, schemas
@@ -67,7 +69,14 @@ def accueil():
         "message": "Bienvenue sur l'API de gestion des stages",
         "documentation": "/docs",
         "endpoints": "/stages",
+        "interface": "/interface",
     }
+
+
+@app.get("/interface", include_in_schema=False)
+def interface():
+    """Petite interface web (HTML + JavaScript) qui utilise l'API."""
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/health", tags=["Accueil"])
@@ -79,12 +88,13 @@ def sante():
 @app.get("/stages", response_model=list[schemas.StageOut], tags=["Stages"])
 def lister_stages(
     entreprise: str | None = Query(None, description="Filtrer par entreprise (recherche partielle)"),
+    etudiant: str | None = Query(None, description="Filtrer par nom d'étudiant (recherche partielle)"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
     """Consulter la liste des stages."""
-    return crud.lister_stages(db, entreprise=entreprise, skip=skip, limit=limit)
+    return crud.lister_stages(db, entreprise=entreprise, etudiant=etudiant, skip=skip, limit=limit)
 
 
 @app.get(

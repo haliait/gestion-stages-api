@@ -5,10 +5,18 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 
 
-def lister_stages(db: Session, entreprise: str | None = None, skip: int = 0, limit: int = 100):
+def lister_stages(
+    db: Session,
+    entreprise: str | None = None,
+    etudiant: str | None = None,
+    skip: int = 0,
+    limit: int = 100,
+):
     requete = select(models.Stage)
     if entreprise:
         requete = requete.where(models.Stage.entreprise.ilike(f"%{entreprise}%"))
+    if etudiant:
+        requete = requete.where(models.Stage.nom_etudiant.ilike(f"%{etudiant}%"))
     requete = requete.order_by(models.Stage.id).offset(skip).limit(limit)
     return db.scalars(requete).all()
 

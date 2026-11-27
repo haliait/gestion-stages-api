@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des stages</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f8;
+      margin: 0;
+      color: #222;
+    }
+    header {
+      background: #2c3e7a;
+      color: white;
+      padding: 15px 30px;
+    }
+    header h1 { margin: 0; font-size: 24px; }
+    header a { color: #cfd8ff; font-size: 14px; }
+    main {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+    .carte {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+    h2 { margin-top: 0; font-size: 18px; color: #2c3e7a; }
+    .ligne {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .champ { flex: 1; min-width: 200px; margin-bottom: 12px; }
+    label { display: block; font-size: 14px; margin-bottom: 4px; }
+    select {
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-principal { background: #2c3e7a; color: white; }
+    .btn-gris { background: #ddd; }
+    .btn-modifier { background: #f0ad4e; color: white; }
+    .btn-supprimer { background: #d9534f; color: white; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+    th { background: #eef1f9; }
+    #message {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      display: none;
+    }
+    .succes { background: #dff0d8; color: #3c763d; }
+    .erreur { background: #f2dede; color: #a94442; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Gestion des stages</h1>
+  <a href="/docs" target="_blank">Voir la documentation Swagger de l'API</a>
+</header>
+
+<main>
+  <div id="message"></div>
+
+  <!-- Formulaire d'ajout / modification -->
+  <div class="carte">
+    <h2 id="titre-formulaire">Ajouter un stage</h2>
+    <form id="formulaire">
+      <input type="hidden" id="stage-id">
+      <div class="ligne">
+        <div class="champ">
+          <label for="nom_etudiant">Nom de l'étudiant</label>
+          <input type="text" id="nom_etudiant" required maxlength="100">
+        </div>
+        <div class="champ">
+          <label for="entreprise">Entreprise d'accueil</label>
+          <input type="text" id="entreprise" required maxlength="100">
+        </div>
+      </div>
+      <div class="champ">
+        <label for="intitule">Intitulé du stage</label>
+        <input type="text" id="intitule" required maxlength="200">
+      </div>
+      <div class="ligne">
+        <div class="champ">
+          <label for="date_debut">Date de début (JJ/MM/AAAA)</label>
+          <input type="text" id="date_debut" class="date" placeholder="JJ/MM/AAAA" maxlength="10" inputmode="numeric" required>
+        </div>
+        <div class="champ">
+          <label for="date_fin">Date de fin (JJ/MM/AAAA)</label>
+          <input type="text" id="date_fin" class="date" placeholder="JJ/MM/AAAA" maxlength="10" inputmode="numeric" required>
+        </div>
+      </div>
+      <button type="submit" class="btn-principal" id="btn-enregistrer">Ajouter</button>
+      <button type="button" class="btn-gris" id="btn-annuler" style="display:none">Annuler</button>
+    </form>
+  </div>
+
+  <!-- Liste des stages -->
+  <div class="carte">
+    <h2>Liste des stages</h2>
+    <div class="ligne" style="margin-bottom: 10px">
+      <div>
+        <select id="type-recherche" onchange="changerTypeRecherche()">
+          <option value="entreprise">Par entreprise</option>
+          <option value="etudiant">Par étudiant</option>
+        </select>
+      </div>
+      <div class="champ">
+        <input type="text" id="recherche" placeholder="Rechercher par entreprise...">
+      </div>
+      <div>
+        <button class="btn-principal" onclick="chargerStages()">Rechercher</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Étudiant</th>
+          <th>Entreprise</th>
+          <th>Intitulé</th>
+          <th>Début</th>
+          <th>Fin</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableau"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  // L'interface est servie par la même API, donc on utilise des URL relatives
+  const API = "/stages";
+
+  // Affiche un message vert (succès) ou rouge (erreur)
+  function afficherMessage(texte, type) {
+    const zone = document.getElementById("message");
+    zone.textContent = texte;
+    zone.className = type;
+    zone.style.display = "block";
+    setTimeout(() => { zone.style.display = "none"; }, 4000);
+  }
+
+  // Transforme la réponse d'erreur de l'API (404 ou 422) en texte lisible
+  async function lireErreur(reponse) {
+    const data = await reponse.json();
+    if (typeof data.detail === "string") {
+      return data.detail; // erreur 404
+    }
+    // erreur 422 : liste des champs invalides
+    return data.detail.map(e => e.msg.replace("Value error, ", "")).join(" / ");
+  }
+
+  // L'API utilise le format AAAA-MM-JJ, l'utilisateur écrit JJ/MM/AAAA
+
+  // "2026-07-31" -> "31/07/2026"
+  function versAffichage(dateApi) {
+    const [annee, mois, jour] = dateApi.split("-");
+    return `${jour}/${mois}/${annee}`;
+  }
+
+  // "31/07/2026" -> "2026-07-31" (ou null si la date est mal écrite)
+  function versApi(dateSaisie) {
+    const morceaux = dateSaisie.trim().split("/");
+    if (morceaux.length !== 3) {
+      return null;
+    }
+    const [jour, mois, annee] = morceaux;
+    if (annee.length !== 4 || isNaN(jour) || isNaN(mois) || isNaN(annee)) {
+      return null;
+    }
+    // On vérifie que la date existe vraiment (ex : 31/02 est refusé)
+    const d = new Date(annee, mois - 1, jour);
+    if (d.getFullYear() != annee || d.getMonth() != mois - 1 || d.getDate() != jour) {
+      return null;
+    }
+    return `${annee}-${mois.padStart(2, "0")}-${jour.padStart(2, "0")}`;
+  }
+
+  // Évite d'injecter du HTML venant de la base dans la page
+  function proteger(texte) {
+    const div = document.createElement("div");
+    div.textContent = texte;
+    return div.innerHTML;
+  }
+
+  // GET /stages : récupérer et afficher la liste
+  async function chargerStages() {
+    const recherche = document.getElementById("recherche").value.trim();
+    const type = document.getElementById("type-recherche").value; // "entreprise" ou "etudiant"
+    let url = API;
+    if (recherche !== "") {
+      url += "?" + type + "=" + encodeURIComponent(recherche);
+    }
+
+    const reponse = await fetch(url);
+    const stages = await reponse.json();
+    const tableau = document.getElementById("tableau");
+    tableau.innerHTML = "";
+
+    if (stages.length === 0) {
+      tableau.innerHTML = '<tr><td colspan="7">Aucun stage trouvé.</td></tr>';
+      return;
+    }
+
+    for (const s of stages) {
+      tableau.innerHTML += `
+        <tr>
+          <td>${s.id}</td>
+          <td>${proteger(s.nom_etudiant)}</td>
+          <td>${proteger(s.entreprise)}</td>
+          <td>${proteger(s.intitule)}</td>
+          <td>${versAffichage(s.date_debut)}</td>
+          <td>${versAffichage(s.date_fin)}</td>
+          <td>
+            <button class="btn-modifier" onclick="preparerModification(${s.id})">Modifier</button>
+            <button class="btn-supprimer" onclick="supprimerStage(${s.id})">Supprimer</button>
+          </td>
+        </tr>`;
+    }
+  }
+
+  // Change le texte d'aide de la barre de recherche
+  function changerTypeRecherche() {
+    const type = document.getElementById("type-recherche").value;
+    document.getElementById("recherche").placeholder =
+      type === "etudiant" ? "Rechercher par nom d'étudiant..." : "Rechercher par entreprise...";
+    chargerStages(); // relance la recherche avec le nouveau critère
+  }
+
+  // Recherche automatique pendant la saisie (pas besoin de cliquer ni d'appuyer sur Entrée)
+  document.getElementById("recherche").addEventListener("input", chargerStages);
+
+  // GET /stages/{id} : remplir le formulaire pour modifier un stage
+  async function preparerModification(id) {
+    const reponse = await fetch(`${API}/${id}`);
+    if (!reponse.ok) {
+      afficherMessage(await lireErreur(reponse), "erreur");
+      chargerStages();
+      return;
+    }
+    const s = await reponse.json();
+    document.getElementById("stage-id").value = s.id;
+    document.getElementById("nom_etudiant").value = s.nom_etudiant;
+    document.getElementById("entreprise").value = s.entreprise;
+    document.getElementById("intitule").value = s.intitule;
+    document.getElementById("date_debut").value = versAffichage(s.date_debut);
+    document.getElementById("date_fin").value = versAffichage(s.date_fin);
+
+    document.getElementById("titre-formulaire").textContent = "Modifier le stage n°" + s.id;
+    document.getElementById("btn-enregistrer").textContent = "Enregistrer";
+    document.getElementById("btn-annuler").style.display = "inline-block";
+    window.scrollTo(0, 0);
+  }
+
+  // Remet le formulaire en mode "ajout"
+  function reinitialiserFormulaire() {
+    document.getElementById("formulaire").reset();
+    document.getElementById("stage-id").value = "";
+    document.getElementById("titre-formulaire").textContent = "Ajouter un stage";
+    document.getElementById("btn-enregistrer").textContent = "Ajouter";
+    document.getElementById("btn-annuler").style.display = "none";
+  }
+
+  // POST /stages (ajout) ou PUT /stages/{id} (modification)
+  document.getElementById("formulaire").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const id = document.getElementById("stage-id").value;
+    const dateDebut = versApi(document.getElementById("date_debut").value);
+    const dateFin = versApi(document.getElementById("date_fin").value);
+
+    if (dateDebut === null || dateFin === null) {
+      afficherMessage("Erreur : les dates doivent être au format JJ/MM/AAAA (ex : 01/02/2026)", "erreur");
+      return;
+    }
+
+    const stage = {
+      nom_etudiant: document.getElementById("nom_etudiant").value,
+      entreprise: document.getElementById("entreprise").value,
+      intitule: document.getElementById("intitule").value,
+      date_debut: dateDebut,
+      date_fin: dateFin,
+    };
+
+    const methode = id ? "PUT" : "POST";
+    const url = id ? `${API}/${id}` : API;
+
+    const reponse = await fetch(url, {
+      method: methode,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(stage),
+    });
+
+    if (reponse.ok) {
+      afficherMessage(id ? "Stage modifié avec succès" : "Stage ajouté avec succès", "succes");
+      reinitialiserFormulaire();
+      chargerStages();
+    } else {
+      afficherMessage("Erreur : " + await lireErreur(reponse), "erreur");
+    }
+  });
+
+  document.getElementById("btn-annuler").addEventListener("click", reinitialiserFormulaire);
+
+  // Ajoute les "/" automatiquement : on tape 01022026 -> 01/02/2026
+  function formaterDate(texte) {
+    const chiffres = texte.replace(/\D/g, "").slice(0, 8); // garde seulement les chiffres
+    if (chiffres.length <= 2) return chiffres;
+    if (chiffres.length <= 4) return chiffres.slice(0, 2) + "/" + chiffres.slice(2);
+    return chiffres.slice(0, 2) + "/" + chiffres.slice(2, 4) + "/" + chiffres.slice(4);
+  }
+
+  for (const champ of document.querySelectorAll(".date")) {
+    champ.addEventListener("input", (event) => {
+      // Si l'utilisateur efface, on le laisse faire sans remettre le "/"
+      if (event.inputType && event.inputType.startsWith("delete")) return;
+      champ.value = formaterDate(champ.value);
+    });
+  }
+
+  // DELETE /stages/{id}
+  async function supprimerStage(id) {
+    if (!confirm("Voulez-vous vraiment supprimer le stage n°" + id + " ?")) {
+      return;
+    }
+    const reponse = await fetch(`${API}/${id}`, { method: "DELETE" });
+    if (reponse.ok) {
+      const data = await reponse.json();
+      afficherMessage(data.message, "succes");
+    } else {
+      afficherMessage(await lireErreur(reponse), "erreur");
+    }
+    chargerStages();
+  }
+
+  // Au chargement de la page
+  chargerStages();
+</script>
+</body>
+</html>
