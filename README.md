@@ -204,3 +204,8 @@ Postman : importer `postman/Gestion_Stages.postman_collection.json`, régler la 
 
 **Validation : champ composé uniquement d'espaces → 422**
 ![422 espaces](captures/15-render-422-espaces.png)
+
+### Bonus : Interface web déployée sur Render
+
+**Interface web (`/interface`) : formulaire d'ajout, liste des stages, recherche, modification et suppression (données fictives)**
+![Interface web sur Render](captures/16-interface-render.png)
