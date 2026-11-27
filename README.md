@@ -37,7 +37,7 @@ gestion-stages-api/
 │   ├── models.py      # Table "stages"
 │   ├── schemas.py     # Schémas JSON d'entrée/sortie + validation des dates
 │   └── crud.py        # Opérations Create / Read / Update / Delete
-├── tests/test_api.py  # 10 tests automatisés (pytest)
+├── tests/test_api.py  # 14 tests automatisés (pytest)
 ├── postman/Gestion_Stages.postman_collection.json
 ├── scripts/test_api.sh / test_api.ps1   # Tests de bout en bout (curl / PowerShell)
 ├── captures/          # Captures d'écran pour le rendu

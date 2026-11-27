@@ -39,7 +39,7 @@ Ce guide explique **comment le projet a été construit** puis **comment vous po
 | `app/main.py` | les endpoints, la gestion du **404** et un **journal des requêtes** (pilier *traçabilité* de la sécurité des API vu en cours) |
 
 ### Étape 3 : Tests
-- **10 tests automatisés** (`tests/test_api.py`) couvrant exactement les points de la Partie 2 : création, liste, modification, suppression, stage inexistant, plus la validation des données.
+- **14 tests automatisés** (`tests/test_api.py`) couvrant exactement les points de la Partie 2 : création, liste, modification, suppression, stage inexistant, plus la validation des données.
 - Une **collection Postman**, un fichier `requetes.http` pour VS Code et deux **scripts** (curl / PowerShell) pour tester aussi l'URL Render.
 - Vérification réelle : serveur lancé puis tous les endpoints appelés avec curl → codes 201 / 200 / 200 / 200 / 200 / 404 / 422 obtenus.
 

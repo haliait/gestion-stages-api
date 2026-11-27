@@ -114,3 +114,12 @@ def test_filtre_etudiant(client):
 def test_champ_vide_ou_espaces(client):
     vide = {**STAGE, "nom_etudiant": "   "}
     assert client.post("/stages", json=vide).status_code == 422
+
+
+def test_recherche_caracteres_speciaux(client):
+    # "%" et "_" doivent être cherchés comme du texte, pas comme des jokers SQL
+    client.post("/stages", json={**STAGE, "entreprise": "Pourcent%Corp"})
+    r = client.get("/stages", params={"entreprise": "%"})
+    assert r.status_code == 200
+    assert [s["entreprise"] for s in r.json()] == ["Pourcent%Corp"]
+    assert client.get("/stages", params={"entreprise": "_"}).json() == []

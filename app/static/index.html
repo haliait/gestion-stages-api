@@ -61,7 +61,8 @@
     .btn-gris { background: #ddd; }
     .btn-modifier { background: #f0ad4e; color: white; }
     .btn-supprimer { background: #d9534f; color: white; }
-    table { width: 100%; border-collapse: collapse; }
+    .defilement { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 650px; }
     th, td {
       text-align: left;
       padding: 8px;
@@ -140,6 +141,7 @@
         <button class="btn-principal" onclick="chargerStages()">Rechercher</button>
       </div>
     </div>
+    <div class="defilement">
     <table>
       <thead>
         <tr>
@@ -154,6 +156,7 @@
       </thead>
       <tbody id="tableau"></tbody>
     </table>
+    </div>
   </div>
 </main>
 
@@ -172,7 +175,12 @@
 
   // Transforme la réponse d'erreur de l'API (404 ou 422) en texte lisible
   async function lireErreur(reponse) {
-    const data = await reponse.json();
+    let data;
+    try {
+      data = await reponse.json();
+    } catch (e) {
+      return "erreur " + reponse.status; // réponse qui n'est pas du JSON (ex. 500)
+    }
     if (typeof data.detail === "string") {
       return data.detail; // erreur 404
     }
@@ -214,7 +222,10 @@
   }
 
   // GET /stages : récupérer et afficher la liste
+  let numeroRecherche = 0; // identifie la recherche la plus récente
+
   async function chargerStages() {
+    const numero = ++numeroRecherche;
     const recherche = document.getElementById("recherche").value.trim();
     const type = document.getElementById("type-recherche").value; // "entreprise" ou "etudiant"
     let url = API;
@@ -222,9 +233,22 @@
       url += "?" + type + "=" + encodeURIComponent(recherche);
     }
 
-    const reponse = await fetch(url);
-    const stages = await reponse.json();
     const tableau = document.getElementById("tableau");
+    let stages;
+    try {
+      const reponse = await fetch(url);
+      if (!reponse.ok) {
+        afficherMessage("Erreur : " + await lireErreur(reponse), "erreur");
+        return;
+      }
+      stages = await reponse.json();
+    } catch (e) {
+      // Ex. : service Render en veille ou pas de connexion
+      tableau.innerHTML = '<tr><td colspan="7">Impossible de joindre l\'API. Réessayez dans quelques secondes.</td></tr>';
+      return;
+    }
+    // Si une recherche plus récente a été lancée entre-temps, on ignore ce résultat
+    if (numero !== numeroRecherche) return;
     tableau.innerHTML = "";
 
     if (stages.length === 0) {
@@ -258,7 +282,12 @@
   }
 
   // Recherche automatique pendant la saisie (pas besoin de cliquer ni d'appuyer sur Entrée)
-  document.getElementById("recherche").addEventListener("input", chargerStages);
+  // On attend 300 ms après la dernière touche pour ne pas envoyer une requête par lettre
+  let minuteur;
+  document.getElementById("recherche").addEventListener("input", () => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(chargerStages, 300);
+  });
 
   // GET /stages/{id} : remplir le formulaire pour modifier un stage
   async function preparerModification(id) {

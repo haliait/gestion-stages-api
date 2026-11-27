@@ -5,6 +5,12 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 
 
+def _motif_recherche(texte: str) -> str:
+    """Prépare un motif LIKE : % et _ tapés par l'utilisateur sont cherchés tels quels."""
+    texte = texte.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{texte}%"
+
+
 def lister_stages(
     db: Session,
     entreprise: str | None = None,
@@ -14,9 +20,9 @@ def lister_stages(
 ):
     requete = select(models.Stage)
     if entreprise:
-        requete = requete.where(models.Stage.entreprise.ilike(f"%{entreprise}%"))
+        requete = requete.where(models.Stage.entreprise.ilike(_motif_recherche(entreprise), escape="\\"))
     if etudiant:
-        requete = requete.where(models.Stage.nom_etudiant.ilike(f"%{etudiant}%"))
+        requete = requete.where(models.Stage.nom_etudiant.ilike(_motif_recherche(etudiant), escape="\\"))
     requete = requete.order_by(models.Stage.id).offset(skip).limit(limit)
     return db.scalars(requete).all()
 
